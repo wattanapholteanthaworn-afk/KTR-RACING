@@ -1,0 +1,4 @@
+# KTR app: blocked devices
+# One device ID per line, like KTR-XXXX-XXXX. Text after # is a note.
+# The app checks this file when it has internet and locks any device listed here.
+# Remove a line to let that device work again.
