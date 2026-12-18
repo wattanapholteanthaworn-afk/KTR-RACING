@@ -102,6 +102,7 @@
 
   <div class="foot">
     <button id="demoBtn" style="min-height:38px;padding:6px 10px;font-size:13px">ดูค่าจำลอง</button>
+    <button id="allBtn" style="min-height:38px;padding:6px 10px;font-size:13px">ไม่เจอเกจ? ค้นหาทุกอุปกรณ์</button>
     <button id="resetBtn" style="min-height:38px;padding:6px 10px;font-size:13px">ล้างค่าสูงสุด</button>
     <div style="margin-top:8px">ใช้ใน Chrome บน Android · หน้าจอจะไม่ดับเองระหว่างเชื่อม</div>
   </div>
@@ -189,7 +190,7 @@ setInterval(() => {
 // ---------- Bluetooth ----------
 function onNotify(ev){ feed(dec.decode(ev.target.value, {stream:true})); }
 
-async function connect(){
+async function connect(showAll){
   showMsg("");
   if (!navigator.bluetooth){
     showMsg(window.isSecureContext
@@ -198,10 +199,9 @@ async function connect(){
     return;
   }
   try {
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [NUS] }, { namePrefix: "KTR-" }],
-      optionalServices: [NUS]
-    });
+    device = await navigator.bluetooth.requestDevice(showAll === true
+      ? { acceptAllDevices: true, optionalServices: [NUS] }
+      : { filters: [{ services: [NUS] }, { namePrefix: "KTR-" }], optionalServices: [NUS] });
   } catch (e) {
     if (e.name === "NotFoundError") return;                 // user closed the picker
     if (e.name === "SecurityError")
@@ -210,6 +210,8 @@ async function connect(){
     device = null; return;
   }
   wantConnected = true;
+  if (showAll === true && !(device.name || "").startsWith("KTR-"))
+    showMsg("อุปกรณ์ที่เลือกไม่ได้ชื่อ KTR- ถ้าไม่ใช่เกจ ค่าจะไม่ขึ้น");
   $("devName").textContent = device.name || "KTR";
   device.addEventListener("gattserverdisconnected", onDisconnected);
   await gattConnect();
@@ -289,6 +291,7 @@ function toggleDemo(){
 // ---------- buttons ----------
 $("connBtn").onclick = () => (wantConnected ? disconnect() : connect());
 $("demoBtn").onclick = toggleDemo;
+$("allBtn").onclick = () => { if (wantConnected) disconnect(); connect(true); };
 $("resetBtn").onclick = () => { peakRpm = 0; $("rpmMax").textContent = "สูงสุด —"; };
 $("sunBtn").onclick = () => {
   document.body.classList.toggle("sun");
